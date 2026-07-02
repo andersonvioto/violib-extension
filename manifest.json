@@ -1,0 +1,44 @@
+{
+"manifest_version": 3,
+"name": "vioLib - Salvar Livro",
+"version": "1.0.0",
+"description": "Adicione livros da Amazon diretamente na sua biblioteca vioLib.",
+"permissions": [
+"storage",
+"activeTab",
+"scripting"
+],
+"host_permissions": [
+"://.amazon.com.br/",
+"://.amazon.com/",
+"://127.0.0.1/",
+"://vio-lib.vercel.app/"
+],
+"browser_specific_settings": {
+"gecko": {
+"id": "extensao@violib.com.br",
+"strict_min_version": "109.0"
+}
+},
+"action": {
+"default_popup": "popup.html",
+"default_icon": {
+"128": "icon.png"
+}
+},
+"background": {
+"service_worker": "background.js"
+},
+"content_scripts": [
+{
+"matches": [
+"://.amazon.com.br/",
+"://.amazon.com/"
+],
+"js": ["content.js"]
+}
+],
+"icons": {
+"128": "icon.png"
+}
+}

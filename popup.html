@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>vioLib Extension</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div id="app">
+        <!-- CABEÇALHO -->
+        <header>
+            <h1 class="brand">vioLib</h1>
+        </header>
+
+        <!-- AVISOS -->
+        <div id="feedback" class="hidden"></div>
+
+        <!-- TELA 1: LOGIN -->
+        <div id="login-view" class="view hidden">
+            <p class="subtitle">Faça login para salvar livros na sua biblioteca.</p>
+            <input type="email" id="email" placeholder="Seu E-mail" />
+            <input type="password" id="password" placeholder="Sua Senha" />
+            <button id="btn-login" class="btn-primary">Entrar</button>
+        </div>
+
+        <!-- TELA 2: SALVAR LIVRO -->
+        <div id="save-view" class="view hidden">
+            <p class="subtitle" id="status-text">Pronto para capturar.</p>
+            
+            <div id="book-preview" class="hidden">
+                <img id="preview-cover" src="" alt="Capa" />
+                <div class="preview-info">
+                    <strong id="preview-title"></strong>
+                    <span id="preview-author"></span>
+                </div>
+            </div>
+
+            <button id="btn-save" class="btn-primary" disabled>Adicionar à Biblioteca</button>
+            <button id="btn-logout" class="btn-secondary">Sair da Conta</button>
+        </div>
+    </div>
+    <script src="popup.js"></script>
+</body>
+</html>
