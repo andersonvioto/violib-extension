@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "vioLib - Salvar Livro",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Adicione livros da Amazon diretamente na sua biblioteca vioLib.",
   "permissions": [
     "storage",
