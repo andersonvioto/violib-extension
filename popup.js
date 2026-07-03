@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     // Livro encontrado! Atualiza Preview
                     currentBookData = response;
-                    statusText.textContent = "Livro detetado!";
+                    statusText.textContent = "Livro encontrado!";
                     
                     document.getElementById('book-preview').classList.remove('hidden');
                     document.getElementById('preview-title').textContent = response.title;
