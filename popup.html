@@ -4,39 +4,77 @@
     <meta charset="UTF-8">
     <title>vioLib Extension</title>
     <link rel="stylesheet" href="popup.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
 </head>
 <body>
     <div id="app">
-        <!-- CABEÇALHO -->
-        <header>
-            <h1 class="brand">vioLib</h1>
+        <!-- CABEÇALHO E LOGO -->
+        <header class="app-header">
+            <img src="icon.png" alt="vioLib" class="brand-icon" />
+            <h1 class="brand-text">vioLib</h1>
         </header>
 
-        <!-- AVISOS -->
+        <!-- FEEDBACK (ERROS/SUCESSO) -->
         <div id="feedback" class="hidden"></div>
 
         <!-- TELA 1: LOGIN -->
         <div id="login-view" class="view hidden">
-            <p class="subtitle">Faça login para salvar livros na sua biblioteca.</p>
-            <input type="email" id="email" placeholder="Seu E-mail" />
-            <input type="password" id="password" placeholder="Sua Senha" />
-            <button id="btn-login" class="btn-primary">Entrar</button>
+            <div class="view-header">
+                <img src="icon.png" alt="vioLib Logo" class="login-logo" />
+                <h2>Bem-vindo(a)</h2>
+                <p>Faça login para salvar obras no seu acervo.</p>
+            </div>
+            
+            <form id="login-form">
+                <div class="input-group">
+                    <label for="email">E-mail</label>
+                    <input type="email" id="email" placeholder="seu@email.com" required autocomplete="email" />
+                </div>
+                <div class="input-group">
+                    <label for="password">Senha</label>
+                    <input type="password" id="password" placeholder="••••••••" required autocomplete="current-password" />
+                </div>
+                
+                <button type="submit" id="btn-login" class="btn-primary">Acessar Conta</button>
+            </form>
         </div>
 
-        <!-- TELA 2: SALVAR LIVRO -->
+        <!-- TELA 2: CAPTURA DO LIVRO -->
         <div id="save-view" class="view hidden">
-            <p class="subtitle" id="status-text">Pronto para capturar.</p>
+            <div class="status-banner">
+                <span class="status-dot"></span>
+                <span id="status-text">Analisando a página...</span>
+            </div>
             
-            <div id="book-preview" class="hidden">
-                <img id="preview-cover" src="" alt="Capa" />
-                <div class="preview-info">
-                    <strong id="preview-title"></strong>
-                    <span id="preview-author"></span>
+            <div id="book-preview" class="book-card hidden">
+                <div class="carousel-container">
+                    <button type="button" id="btn-prev-cover" class="carousel-btn hidden" title="Capa anterior">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    
+                    <img id="preview-cover" src="" alt="Capa da Obra" />
+                    
+                    <button type="button" id="btn-next-cover" class="carousel-btn hidden" title="Próxima capa">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+
+                <div class="preview-details">
+                    <h3 id="preview-title" title="Título completo"></h3>
+                    <p id="preview-author"></p>
+                    <div class="badges-container">
+                        <span id="preview-badges"></span>
+                    </div>
                 </div>
             </div>
 
-            <button id="btn-save" class="btn-primary" disabled>Adicionar à Biblioteca</button>
-            <button id="btn-logout" class="btn-secondary">Sair da Conta</button>
+            <div class="actions-footer">
+                <button type="button" id="btn-save" class="btn-primary" disabled>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                    Salvar na Biblioteca
+                </button>
+                <button type="button" id="btn-logout" class="btn-secondary">Sair da Conta</button>
+            </div>
         </div>
     </div>
     <script src="popup.js"></script>

@@ -1,97 +1,128 @@
-// Este script é injetado automaticamente em todas as páginas da Amazon.com.br
+// Este script é injetado automaticamente em todas as páginas da Amazon/Panini/Estante Virtual
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === "EXTRACT_BOOK_DATA") {
-        const bookData = extractAmazonData();
-        sendResponse(bookData);
+        const host = window.location.hostname;
+        if (host.includes('amazon.')) sendResponse(extractAmazonData());
+        else if (host.includes('panini.')) sendResponse(extractPaniniData());
+        else if (host.includes('estantevirtual.')) sendResponse(extractEstanteVirtualData());
     }
     return true;
 });
 
-function extractAmazonData() {
-    // 1. Título e Subtítulo
-    const titleEl = document.querySelector('#productTitle') || document.querySelector('#title');
-    const title = titleEl ? titleEl.innerText.trim() : '';
-    
-    const subtitleEl = document.querySelector('#productSubtitle');
-    const subtitle = subtitleEl ? subtitleEl.innerText.trim() : '';
+const cleanText = (t) => t ? t.replace(/[\u200e\u200f\u202a-\u202c]/gi, '').replace(/\s+/g, ' ').trim() : '';
 
-    // 2. Autores
-    const authors = [];
-    const authorEls = document.querySelectorAll('.author.notFaded a, #bylineInfo a');
-    authorEls.forEach(el => {
-        const text = el.innerText.trim();
-        // Evita capturar "Pesquisar resultados", comum na Amazon
-        if (text && !text.includes('Pesquisar') && !authors.includes(text)) {
-            authors.push(text);
+function extractAmazonData() {
+    const title = cleanText(document.querySelector('#productTitle')?.innerText);
+    const subtitle = cleanText(document.querySelector('#productSubtitle')?.innerText);
+    const authors = Array.from(document.querySelectorAll('.author.notFaded a, #bylineInfo a')).map(a => cleanText(a.innerText)).filter(t => t && !t.includes('Pesquisar'));
+    
+    let covers = [];
+    
+    const mainSelectors = ['#imgBlkFront', '#landingImage', '#ebooksImgBlkFront'];
+    for (const selector of mainSelectors) {
+        const imgEl = document.querySelector(selector);
+        if (imgEl) {
+            const dynamic = imgEl.getAttribute('data-a-dynamic-image');
+            if (dynamic) {
+                try {
+                    const parsed = JSON.parse(dynamic);
+                    covers.push(...Object.keys(parsed));
+                } catch (e) {}
+            } else if (imgEl.src) {
+                covers.push(imgEl.src);
+            }
+        }
+    }
+
+    const galleryImgs = document.querySelectorAll('img[alt="Product Image"], img[alt="Imagem do produto"], #altImages img');
+    galleryImgs.forEach(img => {
+        if (img.src && img.src.includes('images/I/')) {
+            const highResUrl = img.src.replace(/\._[a-zA-Z0-9_,]+_\./, '.');
+            covers.push(highResUrl);
         }
     });
 
-    let coverImage = '';
-    const imgEl = document.querySelector('#imgBlkFront') || document.querySelector('#ebooksImgBlkFront') || document.querySelector('#landingImage');
+    covers = [...new Set(covers)].filter(url => url && !url.startsWith('data:'));
+
+    let isbn10 = '', isbn13 = '';
+    document.querySelectorAll('#detailBullets_feature_div li, #productDetailsTable tr').forEach(el => {
+        const txt = cleanText(el.innerText).toLowerCase();
+        if (txt.includes('isbn-13')) isbn13 = cleanText(el.innerText).split(':')[1].replace(/\D/g, '');
+        if (txt.includes('isbn-10')) isbn10 = cleanText(el.innerText).split(':')[1].replace(/\D/g, '');
+    });
+
+    return { title, subtitle, authors, covers, isbn: isbn13 || isbn10, publisher: '', releaseYear: '' };
+}
+
+function extractPaniniData() {
+    const title = cleanText(document.querySelector('.page-title .base')?.innerText);
     
-    if (imgEl) {
-        coverImage = imgEl.src;
-        if (coverImage.includes('data:image')) {
-            const dynamicImagesStr = imgEl.getAttribute('data-a-dynamic-image');
-            if (dynamicImagesStr) {
-                try {
-                    const parsed = JSON.parse(dynamicImagesStr);
-                    coverImage = Object.keys(parsed)[0]; // Pega a URL de maior resolução
-                } catch (e) { console.warn("Erro ao parsear imagem dinâmica", e); }
-            }
+    let covers = [];
+    let authors = [];
+    let releaseYear = '';
+    let isbn = '';
+
+    const mainImg = document.querySelector('.gallery-placeholder__image, [data-gallery-role="gallery-placeholder-image"]');
+    if (mainImg && mainImg.src) covers.push(mainImg.src);
+    
+    document.querySelectorAll('.fot-img').forEach(i => i.src && covers.push(i.src));
+    
+    covers = [...new Set(covers)].filter(Boolean);
+
+    const tableRows = document.querySelectorAll('#product-attribute-specs-table tbody tr');
+    tableRows.forEach(row => {
+        const td = row.querySelector('td.data[data-th]');
+        if (!td) return;
+        
+        const label = td.getAttribute('data-th').toLowerCase();
+        const value = cleanText(td.innerText);
+
+        if (label.includes('autor')) {
+            authors = value.split(',').map(a => cleanText(a)).filter(Boolean);
+        } else if (label.includes('ano')) {
+            releaseYear = value;
+        } else if (label.includes('isbn')) {
+            isbn = value.replace(/\D/g, ''); 
         }
+    });
+
+    return { title, subtitle: '', authors, covers, publisher: 'Panini', isbn, releaseYear };
+}
+
+function extractEstanteVirtualData() {
+    const title = cleanText(document.querySelector('.product-details__header--title')?.innerText || document.querySelector('h1.product-title')?.innerText);
+    
+    let covers = [];
+    document.querySelectorAll('.book-cover-main img, .pictures__carousel__item img').forEach(img => {
+        if (img.src) covers.push(img.src);
+    });
+    covers = [...new Set(covers)].filter(Boolean);
+
+    let authors = [];
+    const authorEl = document.querySelector('.product-details__header--author');
+    if (authorEl) {
+        // Divide os autores por vírgula ou por ' e ', removendo a expressão 'outros'
+        authors = cleanText(authorEl.innerText)
+            .split(/,| e /i)
+            .map(a => cleanText(a))
+            .filter(a => a && a.toLowerCase() !== 'outros');
     }
 
-    let publisher = '', releaseYear = '', isbn = '', edition = '';
+    let publisher = '';
+    let releaseYear = '';
+    let isbn = '';
 
-    // Função de limpeza de Unicode invisível
-    const cleanText = (txt) => txt.replace(/[\u200e\u200f\u202a-\u202c]/gi, '').replace(/\s+/g, ' ').trim();
+    const attributes = document.querySelectorAll('.book-attributes__item');
+    attributes.forEach(attr => {
+        if (attr.classList.contains('book-attributes__item--publisher')) {
+            const pubLink = attr.querySelector('a');
+            publisher = pubLink ? cleanText(pubLink.innerText) : cleanText(attr.innerText.replace(/editora:/i, ''));
+        } else if (attr.classList.contains('book-attributes__item--year')) {
+            releaseYear = cleanText(attr.innerText).replace(/\D/g, '');
+        } else if (attr.classList.contains('book-attributes__item--isbn')) {
+            isbn = cleanText(attr.innerText).replace(/\D/g, '');
+        }
+    });
 
-    // Primeiro tenta RPI
-    const rpiPublisher = document.querySelector('#rpi-attribute-book_details-publisher .rpi-attribute-value');
-    if (rpiPublisher) publisher = cleanText(rpiPublisher.innerText);
-
-    const rpiPubDate = document.querySelector('#rpi-attribute-book_details-publication_date .rpi-attribute-value');
-    if (rpiPubDate) {
-        const dateMatch = cleanText(rpiPubDate.innerText).match(/\b(18|19|20)\d{2}\b/);
-        if (dateMatch) releaseYear = dateMatch[0];
-    }
-
-    const rpiEdition = document.querySelector('#rpi-attribute-book_details-edition .rpi-attribute-value');
-    if (rpiEdition) {
-        const edMatch = cleanText(rpiEdition.innerText).match(/(\d+)/);
-        if (edMatch) edition = edMatch[1];
-    }
-
-    const rpiIsbn = document.querySelector('#rpi-attribute-book_details-isbn13 .rpi-attribute-value') || document.querySelector('#rpi-attribute-book_details-isbn10 .rpi-attribute-value');
-    if (rpiIsbn) isbn = cleanText(rpiIsbn.innerText).replace(/\D/g, '');
-
-    if (!publisher || !isbn) {
-        const bullets = document.querySelectorAll('#detailBullets_feature_div ul li, #productDetailsTable tr, #detail-bullets table tr');
-        bullets.forEach(li => {
-            const text = cleanText(li.innerText).toLowerCase();
-            const originalText = cleanText(li.innerText);
-            
-            if (text.includes('editora')) {
-                const parts = originalText.split(':');
-                if (parts.length > 1) {
-                    const pubInfo = parts[1].split(';');
-                    if (!publisher) publisher = pubInfo[0].split('(')[0].trim();
-                    if (!edition) {
-                        const edMatch = originalText.match(/(\d+)[a-zªº]*\s*edição/i);
-                        if (edMatch) edition = edMatch[1];
-                    }
-                    if (!releaseYear) {
-                        const dateMatch = originalText.match(/\b(18|19|20)\d{2}\b/);
-                        if (dateMatch) releaseYear = dateMatch[0];
-                    }
-                }
-            }
-            if (text.includes('isbn-13') || text.includes('isbn-10')) {
-                if (!isbn) isbn = originalText.split(':')[1].replace(/\D/g, '').trim();
-            }
-        });
-    }
-
-    return { title, subtitle, authors, coverImage, publisher, releaseYear, isbn, edition };
+    return { title, subtitle: '', authors, covers, publisher, isbn, releaseYear };
 }
