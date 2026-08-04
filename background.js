@@ -3,8 +3,8 @@
  * Troque a URL abaixo para o domínio HTTPS do seu servidor VPS na Hostinger
  * antes de compactar e enviar para as lojas.
  */
-const API_BASE_URL = 'http://127.0.0.1:3000/api'; // Ambiente Local de Testes
-//const API_BASE_URL = 'https://violab-api.onrender.com/api'; // Ambiente de Produção
+//const API_BASE_URL = 'http://127.0.0.1:3000/api'; // Ambiente Local de Testes
+const API_BASE_URL = 'https://violab-api.onrender.com/api'; // Ambiente de Produção
 
 // Ícone Inteligente: Habilita/Desabilita conforme o site
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
