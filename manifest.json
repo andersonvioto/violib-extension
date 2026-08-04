@@ -1,7 +1,7 @@
 {
 "manifest_version": 3,
 "name": "vioLib - Salvar Livro",
-"version": "1.1.0",
+"version": "1.1.1",
 "description": "Adicione livros da Amazon, Panini e Estante Virtual diretamente na sua biblioteca vioLib.",
 "permissions": [
 "storage",
